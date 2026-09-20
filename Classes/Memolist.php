@@ -17,6 +17,7 @@ namespace B13\Memolist;
  */
 
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Attribute\AsAllowedCallable;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 
 class Memolist
@@ -25,7 +26,7 @@ class Memolist
     protected string $namespace = 'tx_memolist';
     protected ?FrontendUserAuthentication $userObj = null;
 
-    public function __construct(string $type = null, FrontendUserAuthentication $userObj = null)
+    public function __construct(?string $type = null, ?FrontendUserAuthentication $userObj = null)
     {
         // check if there is a user object
         $this->setUserObj($userObj ?: $this->getFrontendUserObject());
@@ -41,16 +42,13 @@ class Memolist
         }
     }
 
-    protected function getFrontendUserObject()
+    protected function getFrontendUserObject(): FrontendUserAuthentication
     {
-        $user = null;
-        if (($GLOBALS['TYPO3_REQUEST'] ?? null) instanceof ServerRequestInterface) {
-            $user = $GLOBALS['TYPO3_REQUEST']->getAttribute('frontend.user');
+        $request = $GLOBALS['TYPO3_REQUEST'] ?? null;
+        if (!$request instanceof ServerRequestInterface) {
+            throw new \RuntimeException('Memolist requires an active frontend request.', 1758203400);
         }
-        if ($user === null) {
-            return $GLOBALS['TSFE']->fe_user;
-        }
-        return $user;
+        return $request->getAttribute('frontend.user');
     }
 
     public function setUserObj(FrontendUserAuthentication $userObj): void
@@ -171,6 +169,7 @@ class Memolist
      * PUBLIC FUNCTIONS FOR AJAX CALLS
      * need some major overhaul
      */
+    #[AsAllowedCallable]
     public function getAjaxMemoListItems(): void
     {
         $t3Basket = $this->userObj->getKey($this->type, $this->namespace);
@@ -184,6 +183,7 @@ class Memolist
         echo '[' . $list . ']';
     }
 
+    #[AsAllowedCallable]
     public function addAjaxItemToMemoList(): string
     {
         $namespace = $this->sanitizeString($_REQUEST['namespace'] ?? '');
@@ -200,6 +200,7 @@ class Memolist
         return '0';
     }
 
+    #[AsAllowedCallable]
     public function removeAjaxItemToMemoList(): string
     {
         $namespace = $this->sanitizeString($_REQUEST['namespace'] ?? '');
